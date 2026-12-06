@@ -1,0 +1,66 @@
+[
+  {
+    "id": "pixel-village-portfolio",
+    "title": "World Creator Quest",
+    "subtitle": "RPG回遊型ポートフォリオ＆写真館",
+    "year": "2026",
+    "category": "World Design",
+    "role": "Planning / Pixel Direction / Full-Stack Dev",
+    "summary": "ドット絵の村を歩き回りながら、作品・高解像度写真・旅の日誌・コマンドバトルミニゲームを体験できる参加型ポートフォリオサイト。",
+    "highlights": [
+      "Canvas 2Dによる軽量1タイル等身大ドット絵エンジン",
+      "アップロード写真を自動ドット絵化するSharpパイプライン",
+      "Git + MDXで書ける旅の日誌とPIXEL/HD写真連携"
+    ],
+    "tech": ["Next.js", "TypeScript", "Canvas 2D", "Sharp", "MDX"],
+    "accent": "#38bdf8"
+  },
+  {
+    "id": "echoes-of-horizon",
+    "title": "Echoes of Horizon",
+    "subtitle": "インタラクティブWeb写真集",
+    "year": "2025",
+    "category": "Photography",
+    "role": "Photography / Web Experience",
+    "summary": "海辺と山岳の夜明けをテーマにしたデジタルZINE。スクロールと環境音に連動して写真の色彩と撮影メモが浮かび上がる体験を設計。",
+    "highlights": [
+      "EXIFデータと時間帯を連動させたカラーテーマ切替",
+      "キーボードとスワイプでめくれる没入ビューア",
+      "Web Audio APIによる微細な波・風アンビエント"
+    ],
+    "tech": ["React", "Web Audio API", "Tailwind CSS", "EXIF"],
+    "accent": "#f5c451"
+  },
+  {
+    "id": "lantern-alley-synth",
+    "title": "Lantern Alley Synth",
+    "subtitle": "路地裏の雨音ジェネレーター",
+    "year": "2025",
+    "category": "Interactive",
+    "role": "Sound Design / Shader / Creative Coding",
+    "summary": "夜の東京の路地裏写真に、プロシージャルな雨粒アニメーションとローファイ・チップチューンの和音を重ねるブラウザ上の小さな箱庭。",
+    "highlights": [
+      "外部音源ゼロのWeb Audioシンセサイザー実装",
+      "水たまりの波紋をリアルタイム描画するCanvas演出",
+      "モバイル片手操作に最適化したミニマルUI"
+    ],
+    "tech": ["TypeScript", "Canvas 2D", "Web Audio API"],
+    "accent": "#a78bfa"
+  },
+  {
+    "id": "alpine-field-notes",
+    "title": "Alpine Field Notes",
+    "subtitle": "山岳と星空のフィールドログ",
+    "year": "2024",
+    "category": "World Design",
+    "role": "Art Direction / Front-end",
+    "summary": "登山記録と星空写真を地図座標と紐づけ、標高や天候の変化をRPGのマップ探索のように追体験できるアーカイブプロジェクト。",
+    "highlights": [
+      "タイルマップ風のルート再現タイムライン",
+      "暗所閲覧に配慮したナイトモードUI設計",
+      "軽量静的生成による高速ページ遷移"
+    ],
+    "tech": ["Next.js", "Markdown", "SVG Map", "TypeScript"],
+    "accent": "#4ade80"
+  }
+]

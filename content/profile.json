@@ -1,0 +1,35 @@
+{
+  "name": "YUUKI",
+  "title": "World Creator",
+  "tagline": "コードと写真とドット絵で、小さな世界をつくる人。",
+  "bio": "Web・インタラクティブ表現・写真・ゲーム的世界観をかけ合わせて「歩くだけで楽しい世界」を設計・開発する World Creator。日常で出会った光や風景をカメラで切り取り、画面の中に物語として再構築しています。",
+  "baseLocation": "Tokyo / Japan",
+  "level": 12,
+  "stats": [
+    { "label": "創造力 (CREATIVE)", "value": 92, "max": 100 },
+    { "label": "実装力 (ENGINEERING)", "value": 88, "max": 100 },
+    { "label": "観察眼 (PHOTOGRAPHY)", "value": 85, "max": 100 },
+    { "label": "世界観設計 (WORLD DESIGN)", "value": 95, "max": 100 }
+  ],
+  "equipment": [
+    { "slot": "ぶき", "name": "TypeScript & Next.js のつるぎ" },
+    { "slot": "たて", "name": "Tailwind CSS のよろい" },
+    { "slot": "そうび", "name": "35mm 単焦点レンズ" },
+    { "slot": "おまもり", "name": "ぼうけんの日記帳" }
+  ],
+  "skills": [
+    { "category": "World Building / Frontend", "items": ["Next.js", "React", "TypeScript", "HTML5 Canvas", "Tailwind CSS", "WebGL / Shader"] },
+    { "category": "Visual & Photography", "items": ["Pixel Art Direction", "Landscape Photography", "Color Grading", "Motion Design"] },
+    { "category": "Story & Systems", "items": ["Interactive UX", "MDX Content Architecture", "Game Loop Design", "Web Audio Synth"] }
+  ],
+  "career": [
+    { "period": "2024 - 現在", "title": "World Creator / Freelance", "desc": "体験型Webサイト、インタラクティブ・ポートフォリオ、ビジュアル実験プロジェクトを制作。" },
+    { "period": "2022 - 2024", "title": "Creative Front-end Engineer", "desc": "デザインシステム構築とCanvasアニメーションを活用したWebアプリケーション開発を担当。" },
+    { "period": "2020 - 2022", "title": "旅と写真の記録を開始", "desc": "日本各地の海・山・路地裏を巡り、風景の質感と光の記憶を撮り溜め始める。" }
+  ],
+  "socials": [
+    { "label": "GitHub", "handle": "@world-creator", "url": "https://github.com/" },
+    { "label": "X (Twitter)", "handle": "@world_creator_jp", "url": "https://x.com/" },
+    { "label": "Instagram", "handle": "@world.creator.photo", "url": "https://instagram.com/" }
+  ]
+}

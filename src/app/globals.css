@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #0b1633;
+  color: #f8fafc;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Classic Dragon Quest-style double-bordered pixel window */
+.rpg-window {
+  background-color: rgba(11, 22, 51, 0.96);
+  border: 3px solid #ffffff;
+  box-shadow:
+    inset 0 0 0 3px #0b1633,
+    inset 0 0 0 5px #8ca2d6,
+    0 8px 24px rgba(0, 0, 0, 0.55);
+  border-radius: 4px;
+}
+
+/* Warm readable card with dark-navy pixel accent border */
+.rpg-window-light {
+  background-color: #faf7f0;
+  color: #16213e;
+  border: 3px solid #0b1633;
+  box-shadow:
+    inset 0 0 0 3px #faf7f0,
+    inset 0 0 0 5px #0b1633,
+    0 8px 20px rgba(5, 10, 26, 0.35);
+  border-radius: 4px;
+}
+
+@keyframes dq-cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  50%,
+  100% {
+    opacity: 0.4;
+    transform: translateX(2px);
+  }
+}
+
+.dq-cursor {
+  display: inline-block;
+  animation: dq-cursor-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 2.2s ease-in-out infinite;
+}

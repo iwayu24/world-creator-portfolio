@@ -1,0 +1,74 @@
+[
+  {
+    "id": "sunset-coast",
+    "title": "黄金色の海辺と岬",
+    "location": "神奈川県・湘南海岸",
+    "date": "2026-11-24",
+    "camera": "FUJIFILM X-T5",
+    "lens": "XF 23mm F1.4 R LM WR",
+    "settings": "35mm eq.  f/2.0  1/500s  ISO 200",
+    "story": "冬の入り口、風がぴたりと止んだ夕暮れ。海面がそのまま空のグラデーションを映し出し、ドット絵の16色パレットのような境界線が現れた瞬間の一枚。",
+    "hdSrc": "/photos/hd/sunset-coast.jpg",
+    "pixelSrc": "/photos/pixel/sunset-coast.png"
+  },
+  {
+    "id": "fuji-dawn",
+    "title": "静寂の夜明けと雪化粧",
+    "location": "山梨県・河口湖",
+    "date": "2026-11-10",
+    "camera": "FUJIFILM X-T5",
+    "lens": "XF 16-55mm F2.8",
+    "settings": "28mm eq.  f/5.6  1/125s  ISO 160",
+    "story": "日の出の15分前、湖面がまだ鏡のように静まり返っていた時間。冷たい空気の中で山頂だけが淡い桃色に染まり始めた。",
+    "hdSrc": "/photos/hd/fuji-dawn.jpg",
+    "pixelSrc": "/photos/pixel/fuji-dawn.png"
+  },
+  {
+    "id": "tokyo-rain",
+    "title": "雨上がりの提灯小路",
+    "location": "東京都・下町路地",
+    "date": "2026-10-28",
+    "camera": "RICOH GR IIIx",
+    "lens": "GR Lens 26.1mm F2.8",
+    "settings": "40mm eq.  f/2.8  1/60s  ISO 800",
+    "story": "小雨がアスファルトを濡らした夜の路地裏。提灯のあたたかいオレンジが水たまりに滲み、まるでRPGの宿屋街に迷い込んだような気配があった。",
+    "hdSrc": "/photos/hd/tokyo-rain.jpg",
+    "pixelSrc": "/photos/pixel/tokyo-rain.png"
+  },
+  {
+    "id": "starry-ridge",
+    "title": "稜線の上の天の川",
+    "location": "長野県・八ヶ岳連峰",
+    "date": "2026-10-05",
+    "camera": "SONY α7 IV",
+    "lens": "FE 20mm F1.8 G",
+    "settings": "20mm  f/1.8  15s  ISO 3200",
+    "story": "標高2,500mの稜線で、深夜2時にテントから顔を出して見上げた空。小さな灯りが遠くの山の輪郭をやわらかく照らしていた。",
+    "hdSrc": "/photos/hd/starry-ridge.jpg",
+    "pixelSrc": "/photos/pixel/starry-ridge.png"
+  },
+  {
+    "id": "sakura-lane",
+    "title": "春霞の桜トンネル",
+    "location": "京都府・疏水沿い",
+    "date": "2026-04-06",
+    "camera": "FUJIFILM X-T5",
+    "lens": "XF 35mm F1.4 R",
+    "settings": "50mm eq.  f/2.2  1/800s  ISO 160",
+    "story": "朝の光が花びらのすき間を通り抜けて、水面に小さな光の粒を落としていた。歩くたびに春が足元からほどけていくようだった。",
+    "hdSrc": "/photos/hd/sakura-lane.jpg",
+    "pixelSrc": "/photos/pixel/sakura-lane.png"
+  },
+  {
+    "id": "cedar-forest",
+    "title": "霧と木漏れ日の古道",
+    "location": "屋久島 / 森林トレッキング",
+    "date": "2026-09-18",
+    "camera": "SONY α7 IV",
+    "lens": "FE 35mm F1.4 GM",
+    "settings": "35mm  f/2.8  1/160s  ISO 400",
+    "story": "深い霧の朝、古い杉の隙間からまっすぐな光の柱が差し込んだ。ゲームのダンジョンではなく、現実の森が持つ静かな迫力。",
+    "hdSrc": "/photos/hd/cedar-forest.jpg",
+    "pixelSrc": "/photos/pixel/cedar-forest.png"
+  }
+]
