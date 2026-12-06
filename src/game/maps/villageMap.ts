@@ -1,3 +1,5 @@
+import type { NpcKind } from "@/game/sprites/overworldSprites";
+
 export const MAP_IMG_WIDTH = 1376;
 export const MAP_IMG_HEIGHT = 768;
 
@@ -27,8 +29,9 @@ export interface ChestDef {
   bonusExp: number;
 }
 
-export interface SignSpotDef {
+export interface AnimatedNpcDef {
   id: string;
+  kind: NpcKind;
   speaker: string;
   x: number;
   y: number;
@@ -94,19 +97,12 @@ export const BUILDINGS: BuildingDef[] = [
 
 // Walkable cobblestone paths, bridge, and front courtyards matching village-map.jpg
 const WALKABLE_ZONES: NormalizedRect[] = [
-  // Bridge + Main east-west cobblestone plaza
   { x: 0.02, y: 0.42, w: 0.88, h: 0.13 },
-  // Central cobblestone square bulge
   { x: 0.35, y: 0.39, w: 0.25, h: 0.19 },
-  // Path north to Photo Studio doorway
   { x: 0.34, y: 0.30, w: 0.075, h: 0.15 },
-  // Path north to Inn / Tavern doorway & outdoor seating
   { x: 0.63, y: 0.32, w: 0.13, h: 0.15 },
-  // Central southern lantern avenue
   { x: 0.465, y: 0.52, w: 0.075, h: 0.46 },
-  // Southern front lane across Guild Hall & Battle Arena
   { x: 0.26, y: 0.88, w: 0.54, h: 0.10 },
-  // Eastern road toward Workshop cottage
   { x: 0.76, y: 0.48, w: 0.18, h: 0.10 },
   { x: 0.85, y: 0.54, w: 0.10, h: 0.22 },
 ];
@@ -132,25 +128,38 @@ export const CHESTS: ChestDef[] = [
   },
 ];
 
-export const SIGN_SPOTS: SignSpotDef[] = [
+export const ANIMATED_NPCS: AnimatedNpcDef[] = [
   {
-    id: "sign-photo",
-    speaker: "写真好きの村人",
-    x: 0.30,
-    y: 0.435,
+    id: "npc-guide",
+    kind: "guide",
+    speaker: "ギルドの案内人 ルカ",
+    x: 0.43,
+    y: 0.535,
     lines: [
       "ようこそ！ここは World Creator『YUUKI』の冒険の村だよ。",
-      "すぐ上の『PHOTO STUDIO』写真館では、ドット絵の額縁をクリックすると本物の高解像度写真が見られるんだ！",
+      "左下の『GUILD HALL』でプロフィール、右下の『BATTLE ARENA』ではミニゲームが遊べるよ！",
     ],
   },
   {
-    id: "sign-inn",
-    speaker: "宿屋のお客さん",
-    x: 0.655,
-    y: 0.445,
+    id: "npc-photographer",
+    kind: "photographer",
+    speaker: "旅の写真家 ソラ",
+    x: 0.355,
+    y: 0.415,
     lines: [
-      "右上の『INN / TAVERN』では、焚き火を囲みながら旅の日誌（ブログ）を読めるよ。",
-      "南の『BATTLE ARENA』では、きみの勇者キャラでそのままコマンドバトルも遊べるぞ！",
+      "すぐ北の『PHOTO STUDIO』写真館はもう覗いたかい？",
+      "ドット絵の額縁をクリックすると、ピントが合うように高解像度の実写写真が開く仕掛けなんだ！",
+    ],
+  },
+  {
+    id: "npc-slime",
+    kind: "mini-slime",
+    speaker: "村の相棒 ミニスライム",
+    x: 0.59,
+    y: 0.48,
+    lines: [
+      "ぷるぷるっ！（ぼく わるいスライムじゃないよ！）",
+      "東の『INN / TAVERN』には 焚き火を囲んで書いた『旅の日誌』が 置かれているみたい！",
     ],
   },
 ];

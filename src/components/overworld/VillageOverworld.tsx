@@ -3,19 +3,20 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ANIMATED_NPCS,
+  AnimatedNpcDef,
   BUILDINGS,
   BuildingDef,
   CHESTS,
   MAP_IMG_HEIGHT,
   MAP_IMG_WIDTH,
-  SIGN_SPOTS,
   isNormalizedWalkable,
 } from "@/game/maps/villageMap";
+import { Direction, drawChestSprite } from "@/game/sprites/pixelSprites";
 import {
-  Direction,
-  drawChestSprite,
-  drawMaleHero,
-} from "@/game/sprites/pixelSprites";
+  drawAnimatedNpc,
+  drawOverworldHero,
+} from "@/game/sprites/overworldSprites";
 import { VirtualJoycon } from "@/components/overworld/VirtualJoycon";
 import { TopHud } from "@/components/rpg-ui/TopHud";
 import { QuickCommandBar } from "@/components/rpg-ui/QuickCommandBar";
@@ -26,6 +27,13 @@ interface DialogState {
   speaker: string;
   lines: string[];
   index: number;
+}
+
+interface DustPuff {
+  nx: number;
+  ny: number;
+  ttl: number;
+  maxTtl: number;
 }
 
 const TITLE_DISMISSED_KEY = "world-creator-title-dismissed";
@@ -41,12 +49,14 @@ export function VillageOverworld() {
   const [titleCursor, setTitleCursor] = useState(0);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [nearbyBuilding, setNearbyBuilding] = useState<BuildingDef | null>(null);
+  const [nearbyNpc, setNearbyNpc] = useState<AnimatedNpcDef | null>(null);
   const [hoveredBuilding, setHoveredBuilding] = useState<BuildingDef | null>(null);
 
-  // Hero position in normalized map coordinates (0..1), starting in the open cobblestone square!
   const heroPos = useRef({ nx: 0.5, ny: 0.485 });
   const heroDir = useRef<Direction>("down");
   const walkTick = useRef(0);
+  const dustSpawnTimer = useRef(0);
+  const dustPuffs = useRef<DustPuff[]>([]);
   const keysPressed = useRef<Set<string>>(new Set());
   const joyVec = useRef({ dx: 0, dy: 0 });
   const targetPoint = useRef<{ nx: number; ny: number } | null>(null);
@@ -120,11 +130,18 @@ export function VillageOverworld() {
     [router]
   );
 
-  const checkNearbyBuilding = useCallback((nx: number, ny: number) => {
-    const match = BUILDINGS.find(
+  const checkNearbyTargets = useCallback((nx: number, ny: number) => {
+    const matchBuilding = BUILDINGS.find(
       (b) => Math.hypot(nx - b.doorX, ny - b.doorY) < 0.055
     );
-    setNearbyBuilding((prev) => (prev?.id === match?.id ? prev : match || null));
+    setNearbyBuilding((prev) =>
+      prev?.id === matchBuilding?.id ? prev : matchBuilding || null
+    );
+
+    const matchNpc = ANIMATED_NPCS.find(
+      (n) => Math.hypot(nx - n.x, ny - n.y) < 0.065
+    );
+    setNearbyNpc((prev) => (prev?.id === matchNpc?.id ? prev : matchNpc || null));
   }, []);
 
   const triggerInteract = useCallback(() => {
@@ -148,7 +165,6 @@ export function VillageOverworld() {
 
     const { nx, ny } = heroPos.current;
 
-    // 1. Building doorway
     const doorBuilding = BUILDINGS.find(
       (b) => Math.hypot(nx - b.doorX, ny - b.doorY) < 0.06
     );
@@ -158,10 +174,7 @@ export function VillageOverworld() {
       return;
     }
 
-    // 2. Treasure chest
-    const chest = CHESTS.find(
-      (c) => Math.hypot(nx - c.x, ny - c.y) < 0.06
-    );
+    const chest = CHESTS.find((c) => Math.hypot(nx - c.x, ny - c.y) < 0.06);
     if (chest) {
       const isNew = openChest(chest.id, chest.bonusExp);
       if (isNew) {
@@ -182,13 +195,12 @@ export function VillageOverworld() {
       return;
     }
 
-    // 3. Villager conversation spot
-    const spot = SIGN_SPOTS.find(
-      (s) => Math.hypot(nx - s.x, ny - s.y) < 0.065
+    const npc = ANIMATED_NPCS.find(
+      (n) => Math.hypot(nx - n.x, ny - n.y) < 0.07
     );
-    if (spot) {
+    if (npc) {
       sound.playConfirm();
-      setDialog({ speaker: spot.speaker, lines: spot.lines, index: 0 });
+      setDialog({ speaker: npc.speaker, lines: npc.lines, index: 0 });
       return;
     }
 
@@ -239,7 +251,6 @@ export function VillageOverworld() {
     };
   }, [dismissTitle, titleCursor, triggerInteract]);
 
-  // Compute responsive map draw rect (cover on desktop, hero-centered zoom on mobile)
   const computeViewportTransform = useCallback(
     (vw: number, vh: number) => {
       const imgAspect = MAP_IMG_WIDTH / MAP_IMG_HEIGHT;
@@ -257,7 +268,6 @@ export function VillageOverworld() {
         drawH = MAP_IMG_HEIGHT * scale;
       }
 
-      // Camera centers on hero, clamped cleanly to map edges
       const heroPx = heroPos.current.nx * drawW;
       const heroPy = heroPos.current.ny * drawH;
       const offsetX = Math.min(0, Math.max(vw - drawW, vw / 2 - heroPx));
@@ -268,7 +278,6 @@ export function VillageOverworld() {
     []
   );
 
-  // Main 60fps Canvas loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -277,6 +286,30 @@ export function VillageOverworld() {
 
     let animId = 0;
     let lastTime = performance.now();
+
+    const drawBubble = (
+      bx: number,
+      by: number,
+      text: string,
+      now: number
+    ) => {
+      const floatY = Math.round(Math.sin(now / 260) * 2);
+      const w = 18;
+      const h = 16;
+      const x = Math.round(bx - w / 2);
+      const y = Math.round(by - h + floatY);
+
+      ctx.fillStyle = "#0b1633";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = "#f5c451";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+    };
 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -293,7 +326,7 @@ export function VillageOverworld() {
         }
       }
 
-      // Hero movement
+      let isMoving = false;
       if (!showTitleRef.current && !dialogRef.current) {
         let vx = joyVec.current.dx;
         let vy = joyVec.current.dy;
@@ -318,8 +351,9 @@ export function VillageOverworld() {
 
         const mag = Math.hypot(vx, vy);
         if (mag > 0.08) {
-          const speedNormX = 0.14; // normalized width/sec
-          const speedNormY = 0.24; // normalized height/sec
+          isMoving = true;
+          const speedNormX = 0.14;
+          const speedNormY = 0.24;
           const stepX = (vx / Math.max(1, mag)) * speedNormX * dt;
           const stepY = (vy / Math.max(1, mag)) * speedNormY * dt;
 
@@ -340,10 +374,26 @@ export function VillageOverworld() {
           }
 
           walkTick.current += dt * 9;
-          checkNearbyBuilding(heroPos.current.nx, heroPos.current.ny);
+          dustSpawnTimer.current += dt;
+          if (dustSpawnTimer.current > 0.18) {
+            dustSpawnTimer.current = 0;
+            dustPuffs.current.push({
+              nx: heroPos.current.nx,
+              ny: heroPos.current.ny + 0.005,
+              ttl: 0.35,
+              maxTtl: 0.35,
+            });
+          }
+          checkNearbyTargets(heroPos.current.nx, heroPos.current.ny);
         } else {
           walkTick.current = 0;
         }
+      }
+
+      // Update dust puffs
+      dustPuffs.current = dustPuffs.current.filter((p) => p.ttl > 0);
+      for (const p of dustPuffs.current) {
+        p.ttl -= dt;
       }
 
       const vw = canvas.width;
@@ -361,7 +411,7 @@ export function VillageOverworld() {
         ctx.drawImage(mapImgRef.current, offsetX, offsetY, drawW, drawH);
       }
 
-      // Live animated water glints on the left river
+      // Live river water glints
       const glintPhase = Math.floor(now / 420) % 2;
       ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
       const riverGlints = [
@@ -381,7 +431,7 @@ export function VillageOverworld() {
         );
       });
 
-      // Subtle glowing doorway markers so players see entrances clearly
+      // Subtle glowing doorway markers
       for (const b of BUILDINGS) {
         const isHovered = hoveredRef.current?.id === b.id;
         const dx = offsetX + b.doorX * drawW;
@@ -407,51 +457,123 @@ export function VillageOverworld() {
         }
       }
 
-      // Treasure chests
-      const chestSize = Math.max(20, Math.round(drawH * 0.036));
-      for (const chest of CHESTS) {
-        const cx = Math.round(offsetX + chest.x * drawW - chestSize / 2);
-        const cy = Math.round(offsetY + chest.y * drawH - chestSize / 2);
-        drawChestSprite(
-          ctx,
-          cx,
-          cy,
-          chestSize,
-          foundChestsRef.current.includes(chest.id)
+      // Dust puffs behind feet
+      for (const p of dustPuffs.current) {
+        const alpha = Math.max(0, p.ttl / p.maxTtl) * 0.65;
+        const radius = 3 + (1 - p.ttl / p.maxTtl) * 4;
+        ctx.fillStyle = `rgba(255, 250, 235, ${alpha.toFixed(2)})`;
+        ctx.fillRect(
+          Math.round(offsetX + p.nx * drawW - radius / 2),
+          Math.round(offsetY + p.ny * drawH - radius / 2),
+          Math.round(radius),
+          Math.round(radius * 0.7)
         );
       }
 
-      // Small Villager-Sized Male Hero (~4.8% of map height, matching village NPCs!)
-      const heroH = Math.max(28, Math.round(drawH * 0.049));
-      const heroW = Math.round(heroH * 0.88);
-      const hx = Math.round(offsetX + heroPos.current.nx * drawW - heroW / 2);
-      const hy = Math.round(offsetY + heroPos.current.ny * drawH - heroH * 0.85);
+      // Depth-sorted actors (Treasure Chests + Animated NPCs + Small Villager-Sized Male Hero)
+      const charH = Math.max(30, Math.round(drawH * 0.052));
+      const charW = Math.round(charH * 0.86);
+      const chestSize = Math.max(20, Math.round(drawH * 0.036));
 
-      ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
-      ctx.beginPath();
-      ctx.ellipse(
-        hx + heroW / 2,
-        hy + heroH - 2,
-        heroW * 0.36,
-        4,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
+      const drawables: { y: number; draw: () => void }[] = [];
 
-      drawMaleHero(
-        ctx,
-        hx,
-        hy,
-        heroW,
-        heroH,
-        heroDir.current,
-        Math.floor(walkTick.current),
-        false
-      );
+      for (const chest of CHESTS) {
+        drawables.push({
+          y: chest.y,
+          draw: () => {
+            const cx = Math.round(offsetX + chest.x * drawW - chestSize / 2);
+            const cy = Math.round(offsetY + chest.y * drawH - chestSize / 2);
+            const opened = foundChestsRef.current.includes(chest.id);
+            drawChestSprite(ctx, cx, cy, chestSize, opened);
+            if (
+              !opened &&
+              Math.hypot(heroPos.current.nx - chest.x, heroPos.current.ny - chest.y) < 0.065
+            ) {
+              drawBubble(cx + chestSize / 2, cy - 4, "!", now);
+            }
+          },
+        });
+      }
 
-      // Ambient Time-of-Day atmosphere
+      for (const npc of ANIMATED_NPCS) {
+        drawables.push({
+          y: npc.y,
+          draw: () => {
+            const nxPx = Math.round(offsetX + npc.x * drawW - charW / 2);
+            const nyPx = Math.round(offsetY + npc.y * drawH - charH * 0.85);
+            const dist = Math.hypot(
+              heroPos.current.nx - npc.x,
+              heroPos.current.ny - npc.y
+            );
+            let facing: Direction = "down";
+            if (dist < 0.1) {
+              const dx = heroPos.current.nx - npc.x;
+              const dy = heroPos.current.ny - npc.y;
+              if (Math.abs(dx) > Math.abs(dy)) {
+                facing = dx > 0 ? "right" : "left";
+              } else {
+                facing = dy < 0 ? "down" : "down";
+              }
+            }
+
+            ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+            ctx.beginPath();
+            ctx.ellipse(
+              nxPx + charW / 2,
+              nyPx + charH - 2,
+              charW * 0.34,
+              4,
+              0,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+
+            drawAnimatedNpc(ctx, npc.kind, nxPx, nyPx, charW, charH, facing, now);
+
+            if (dist < 0.075) {
+              drawBubble(nxPx + charW / 2, nyPx - 4, "!", now);
+            }
+          },
+        });
+      }
+
+      drawables.push({
+        y: heroPos.current.ny,
+        draw: () => {
+          const hx = Math.round(offsetX + heroPos.current.nx * drawW - charW / 2);
+          const hy = Math.round(offsetY + heroPos.current.ny * drawH - charH * 0.85);
+          const idleBob = !isMoving && Math.floor(now / 460) % 2 === 1 ? -1 : 0;
+
+          ctx.fillStyle = "rgba(0, 0, 0, 0.32)";
+          ctx.beginPath();
+          ctx.ellipse(
+            hx + charW / 2,
+            hy + charH - 2,
+            charW * 0.36,
+            4,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+
+          drawOverworldHero(
+            ctx,
+            hx,
+            hy,
+            charW,
+            charH,
+            heroDir.current,
+            Math.floor(walkTick.current),
+            idleBob
+          );
+        },
+      });
+
+      drawables.sort((a, b) => a.y - b.y);
+      drawables.forEach((d) => d.draw());
+
       if (timeOfDayRef.current === "sunset") {
         ctx.fillStyle = "rgba(249, 115, 22, 0.16)";
         ctx.fillRect(0, 0, vw, vh);
@@ -465,7 +587,7 @@ export function VillageOverworld() {
 
     animId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(animId);
-  }, [checkNearbyBuilding, computeViewportTransform]);
+  }, [checkNearbyTargets, computeViewportTransform]);
 
   const toNormalizedCoords = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
@@ -502,6 +624,16 @@ export function VillageOverworld() {
     const pt = toNormalizedCoords(e.clientX, e.clientY);
     if (!pt) return;
 
+    // Clicking an NPC directly opens dialogue
+    const clickedNpc = ANIMATED_NPCS.find(
+      (n) => Math.hypot(pt.nx - n.x, pt.ny - n.y) < 0.045
+    );
+    if (clickedNpc) {
+      sound.playConfirm();
+      setDialog({ speaker: clickedNpc.speaker, lines: clickedNpc.lines, index: 0 });
+      return;
+    }
+
     const clickedBuilding = BUILDINGS.find(
       (b) =>
         pt.nx >= b.box.x &&
@@ -520,7 +652,6 @@ export function VillageOverworld() {
 
   return (
     <div className="relative w-screen h-[100dvh] overflow-hidden bg-[#0b1633] select-none">
-      {/* Main Lush Pixel-Art Village Canvas */}
       <canvas
         ref={canvasRef}
         onMouseMove={handleCanvasMouseMove}
@@ -532,37 +663,47 @@ export function VillageOverworld() {
         aria-label="冒険者の村の回遊マップ"
       />
 
-      {/* Top HUD matching mockup_01 */}
       <div className="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
         <div className="pointer-events-auto">
           <TopHud showPadToggle />
         </div>
 
         <div className="hidden lg:block rpg-window px-3 py-1.5 text-xs font-pixel text-slate-200 pointer-events-auto">
-          移動: WASD / 矢印 / クリック ｜ 建物クリックで即入室
+          移動: WASD / 矢印 / クリック ｜ 話す・入る: Enter / Space / クリック
         </div>
       </div>
 
-      {/* Hover or Doorway Floating Prompt */}
-      {(nearbyBuilding || hoveredBuilding) && !showTitle && !dialog ? (
-        <div className="fixed bottom-[92px] left-3 sm:left-6 z-20">
+      {/* Nearby Doorway or NPC Prompt */}
+      {(nearbyBuilding || hoveredBuilding || nearbyNpc) && !showTitle && !dialog ? (
+        <div className="fixed bottom-[184px] sm:bottom-[92px] left-3 sm:left-6 z-20 max-w-[calc(100vw-24px)]">
           <button
             type="button"
             onClick={() => {
               const target = nearbyBuilding || hoveredBuilding;
-              if (!target) return;
-              sound.playConfirm();
-              router.push(target.route);
+              if (target) {
+                sound.playConfirm();
+                router.push(target.route);
+              } else if (nearbyNpc) {
+                sound.playConfirm();
+                setDialog({
+                  speaker: nearbyNpc.speaker,
+                  lines: nearbyNpc.lines,
+                  index: 0,
+                });
+              }
             }}
             className="rpg-window px-4 py-2 font-pixel text-xs sm:text-sm text-white hover:text-rpg-gold flex items-center gap-2 shadow-xl"
           >
             <span className="dq-cursor text-rpg-gold">▶</span>
-            <span>{(nearbyBuilding || hoveredBuilding)?.jaLabel} へはいる</span>
+            <span>
+              {nearbyBuilding || hoveredBuilding
+                ? `${(nearbyBuilding || hoveredBuilding)?.jaLabel} へはいる`
+                : `${nearbyNpc?.speaker} と はなす`}
+            </span>
           </button>
         </div>
       ) : null}
 
-      {/* NPC / Chest Dialogue Window */}
       {dialog ? (
         <div
           onClick={triggerInteract}
@@ -582,7 +723,6 @@ export function VillageOverworld() {
         </div>
       ) : null}
 
-      {/* Bottom-Right Virtual Joycon (visible on mobile, toggleable on desktop) */}
       {!showTitle ? (
         <div className={player.showPadOnDesktop ? "block" : "block md:hidden"}>
           <VirtualJoycon
@@ -591,19 +731,19 @@ export function VillageOverworld() {
               if (dx !== 0 || dy !== 0) targetPoint.current = null;
             }}
             onAction={triggerInteract}
-            actionLabel={nearbyBuilding ? "はいる" : "しらべる"}
+            actionLabel={
+              nearbyBuilding ? "はいる" : nearbyNpc ? "はなす" : "しらべる"
+            }
           />
         </div>
       ) : null}
 
-      {/* Persistent DQ Quick Command Menu (Mockup-01 Icon + Label Style) */}
       <div className="fixed bottom-2.5 inset-x-2 z-20 pointer-events-none">
         <div className="pointer-events-auto">
           <QuickCommandBar compact />
         </div>
       </div>
 
-      {/* Lightweight Title Overlay letting the lush village shine through */}
       {showTitle ? (
         <div className="fixed inset-0 z-50 bg-[#081026]/55 backdrop-blur-[2px] flex items-center justify-center p-4">
           <div className="rpg-window max-w-md w-full p-6 sm:p-8 text-center">
