@@ -6,7 +6,6 @@ export type Direction = "down" | "up" | "left" | "right";
 
 type Palette = Record<string, string>;
 
-// Shared 16x18 / 16x20 sprite matrix renderer with offscreen caching
 const spriteCache = new Map<string, HTMLCanvasElement>();
 
 function renderMatrixToCanvas(
@@ -42,35 +41,38 @@ function renderMatrixToCanvas(
 
 const HERO_PALETTE: Palette = {
   O: "#101626", // dark outline
-  H: "#1f293d", // spiky dark hair
-  h: "#33415c", // hair highlight
-  G: "#f5c451", // gold circlet / buckle
+  H: "#1f2433", // spiky dark hair
+  h: "#3b4259", // hair highlight
   S: "#ffd4b2", // skin
   s: "#e6ab82", // skin shadow
   E: "#161d2e", // eyes
+  W: "#ffffff", // eye shine / sword glint
   R: "#d63b3b", // red scarf / cape
-  r: "#9e2323", // cape shadow
+  r: "#9e2323", // scarf shadow
   B: "#1d7a9c", // hero teal-blue tunic
   b: "#14536e", // tunic shadow
+  T: "#2ea3c9", // tunic highlight
   L: "#6e472b", // leather belt / boots / satchel
   l: "#9a6842", // leather highlight
-  C: "#d9e2ec", // camera metallic silver
-  P: "#303647", // pants
+  C: "#cbd5e1", // camera silver
+  P: "#dcd6c4", // hero trousers
+  D: "#8b5a2b", // wooden sword blade
+  d: "#b57d47", // wooden sword highlight
 };
 
-// 16x18 Male Hero (exact 1-tile villager proportion)
+// 16x18 Male Hero for Overworld (matches small villager proportion!)
 const HERO_DOWN_IDLE = [
-  ".....OOOOOO.....",
-  "....OHHHHHHO....",
-  "...OHhHHHHhHO...",
-  "...OOGGGGGGOO...",
-  "..OHSSSSSSSSHO..",
+  "....O.OOOO.O....",
+  "...OHHHHHHHHO...",
+  "..OHhHHHHHHhHO..",
+  "...OHHHHHHHHO...",
+  "..OSSSSSSSSSSO..",
   "..OOSESSSSESOO..",
   "...OSSSSSSSSO...",
   "...OORRRRRROO...",
   "..OrRBBBBBBRO...",
   "..OrOBBLBBBOlO..",
-  "..O.OBBGBBBOLO..",
+  "..O.OBBTBBBOLO..",
   "....OBBBBBBLCO..",
   "....OBBBBBBOOO..",
   "....OPPPPPPO....",
@@ -81,20 +83,7 @@ const HERO_DOWN_IDLE = [
 ];
 
 const HERO_DOWN_WALK1 = [
-  ".....OOOOOO.....",
-  "....OHHHHHHO....",
-  "...OHhHHHHhHO...",
-  "...OOGGGGGGOO...",
-  "..OHSSSSSSSSHO..",
-  "..OOSESSSSESOO..",
-  "...OSSSSSSSSO...",
-  "...OORRRRRROO...",
-  "..OrRBBBBBBRO...",
-  "..OrOBBLBBBOlO..",
-  "..O.OBBGBBBOLO..",
-  "....OBBBBBBLCO..",
-  "....OBBBBBBOOO..",
-  "....OPPPPPPO....",
+  ...HERO_DOWN_IDLE.slice(0, 14),
   "...OLOO..OPO....",
   "...OOO...OLO....",
   ".........OOO....",
@@ -102,20 +91,7 @@ const HERO_DOWN_WALK1 = [
 ];
 
 const HERO_DOWN_WALK2 = [
-  ".....OOOOOO.....",
-  "....OHHHHHHO....",
-  "...OHhHHHHhHO...",
-  "...OOGGGGGGOO...",
-  "..OHSSSSSSSSHO..",
-  "..OOSESSSSESOO..",
-  "...OSSSSSSSSO...",
-  "...OORRRRRROO...",
-  "..OrRBBBBBBRO...",
-  "..OrOBBLBBBOlO..",
-  "..O.OBBGBBBOLO..",
-  "....OBBBBBBLCO..",
-  "....OBBBBBBOOO..",
-  "....OPPPPPPO....",
+  ...HERO_DOWN_IDLE.slice(0, 14),
   "....OPO..OOLO...",
   "....OLO...OOO...",
   "....OOO.........",
@@ -123,9 +99,9 @@ const HERO_DOWN_WALK2 = [
 ];
 
 const HERO_UP_IDLE = [
-  ".....OOOOOO.....",
-  "....OHHHHHHO....",
+  "....O.OOOO.O....",
   "...OHHHHHHHHO...",
+  "..OHHHHHHHHHHO..",
   "...OHhHHHHhHO...",
   "..OHHHHHHHHHHO..",
   "..OHHHHHHHHHHO..",
@@ -160,17 +136,17 @@ const HERO_UP_WALK2 = [
 ];
 
 const HERO_RIGHT_IDLE = [
-  ".....OOOOOO.....",
-  "....OHHHHHHO....",
-  "...OHhHHHHHHO...",
-  "...OOGGGGGGOO...",
+  "....O.OOOO.O....",
+  "...OHHHHHHHHO...",
+  "..OHhHHHHHHHHO..",
+  "...OHHHHHHHHO...",
   "...OHSSSSSSSO...",
   "...OHSSSESSSO...",
   "....OSSSSSSO....",
   "...OORRRRRRO....",
   "..OrRBBBBBRO....",
   "..OrOBBBLBBO....",
-  "..OrOBBLGBBCO...",
+  "..OrOBBLTBBCO...",
   "...OOBBBBBBOO...",
   "....OBBBBBBO....",
   "....OPPPPPPO....",
@@ -196,25 +172,32 @@ const HERO_RIGHT_WALK2 = [
   "................",
 ];
 
+// High-detail 26x26 Battle Pose matching mockup_03 (spiky hair, fluttering scarf, wooden sword, satchel)
 const HERO_BATTLE_POSE = [
-  ".....OOOOOO.....",
-  "....OHHHHHHO....",
-  "...OHhHHHHHHO...",
-  "...OOGGGGGGOO...",
-  "...OHSSSSSSSO...",
-  "...OHSSSESSSO...",
-  "....OSSSSSSO.OO.",
-  "..OOORRRRRROOCCO",
-  ".OrRBBBBBBROOCLO",
-  "OrROBBBLBBOO.OO.",
-  "O.OOBBLGBBBO....",
-  "..OOBBBBBBBO....",
-  "....OBBBBBBO....",
-  "....OPPPPPPO....",
-  "...OLOO..OPOO...",
-  "...OOO....OLOO..",
-  "..........OOOO..",
-  "................",
+  ".........OOOOOOO..........",
+  ".......OOHHHHHHHOO........",
+  "......OHHhHHHHHHhHO.......",
+  ".....OHHHHHHHHHHHHHO......",
+  "......OOHHHHHHHSSSHO......",
+  ".......OHHSSSSSSESOO......",
+  "........OSSSSSSSESO.......",
+  "........OSSSSSSSSO........",
+  "..OOOOO..OORRRRRRO........",
+  ".ORRRRRROORRRRRRRRO....OO.",
+  "OOrRRRRrROOBBBBBBRO...OdDO",
+  "..OOOOOO.OOBTBBBBLO..ODdDO",
+  "........OOBBBBLBBBO.ODdDO.",
+  ".......OllOBBBBBBBOODdDO..",
+  "......OllLOBBBBBBBOLDDO...",
+  "......OLLLOBBBBBBOOLLO....",
+  "......OLLLOOBBBBOO.OO.....",
+  ".......OOO.OPPPPPO........",
+  "..........OPO..OPOO.......",
+  ".........OPO....OPO.......",
+  "........OLOO....OLOO......",
+  ".......OLlO......OLlO.....",
+  ".......OOO........OOO.....",
+  "..........................",
 ];
 
 function flipHorizontal(rows: string[]): string[] {
@@ -236,7 +219,7 @@ export function drawMaleHero(
 
   if (battlePose) {
     const sprite = renderMatrixToCanvas(
-      "hero-battle",
+      "hero-battle-hd",
       HERO_BATTLE_POSE,
       HERO_PALETTE
     );
@@ -245,7 +228,7 @@ export function drawMaleHero(
     return;
   }
 
-  const walkFrame = frameIndex % 4; // 0 idle, 1 step1, 2 idle, 3 step2
+  const walkFrame = frameIndex % 4;
   let rows = HERO_DOWN_IDLE;
   if (direction === "down") {
     rows =
@@ -278,13 +261,12 @@ export function drawMaleHero(
     rows = flipHorizontal(base);
   }
 
-  const key = `hero-${direction}-${walkFrame}`;
+  const key = `hero-v2-${direction}-${walkFrame}`;
   const sprite = renderMatrixToCanvas(key, rows, HERO_PALETTE);
   ctx.drawImage(sprite, dx, dy, dw, dh);
   ctx.restore();
 }
 
-// Same 16x18 villager proportion for NPCs!
 export function drawVillager(
   ctx: CanvasRenderingContext2D,
   dx: number,
@@ -376,42 +358,56 @@ export function drawMonsterSprite(
 ) {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  const bob = Math.round(Math.sin(timeMs / 280) * 3);
+  const bob = Math.round(Math.sin(timeMs / 260) * 3);
 
   if (monsterId === "blue-slime") {
     const pal: Palette = {
       O: "#0b1633",
       C: "#22d3ee",
       c: "#0891b2",
+      D: "#0e7490",
       L: "#a5f3fc",
       W: "#ffffff",
       E: "#0f172a",
-      M: "#f43f5e",
+      K: "#fda4af", // rosy cheeks
+      M: "#fb7185", // smile
     };
     const rows = [
-      ".......OO.......",
-      "......OCCO......",
-      ".....OCCcCO.....",
-      "....OCLCCCcO....",
-      "...OCLCCCCCcO...",
-      "..OCLCCCCCCCcO..",
-      ".OCLCCCCCCCCCCcO",
-      ".OCCEWCCCCWECCcO",
-      ".OCCEECCCCEECCcO",
-      ".OCCCCCCCCCCCCcO",
-      ".OCCCCCWMCCCCCcO",
-      "..OCCCCCCCCCCcO.",
-      "..OCcCCCCCCccCO.",
-      "...OOccccccOO...",
-      ".....OOOOOO.....",
-      "................",
+      ".........OO.........",
+      "........OCCO........",
+      ".......OCLLCO.......",
+      "......OCLLCCcO......",
+      ".....OCLLCCCCcO.....",
+      "....OCLCCCCCCCcO....",
+      "...OCLCCCCCCCCCCcO..",
+      "..OCLCCCCCCCCCCCCcO.",
+      "..OCCCEWCCCCEWCCCcO.",
+      ".OCCCCEECCCCEECCCCcO",
+      ".OCCKCCCCCCCCCCKCCcO",
+      ".OCCCCCCCWMCCCCCCCcO",
+      ".OCCCCCCMMMMCCCCCCcO",
+      "..OCCcCCCCCCCCccCCO.",
+      "..OCccDDDDDDDDcccCO.",
+      "...OOccDDDDDDcccOO..",
+      ".....OOOOOOOOOOO....",
+      "....................",
     ];
-    const sp = renderMatrixToCanvas("mob-slime", rows, pal);
+    const sp = renderMatrixToCanvas("mob-slime-v2", rows, pal);
     ctx.drawImage(sp, dx, dy + bob, dw, dh);
+
+    // Cute pixel sparkles around slime (like mockup_03)
+    const sparklePhase = Math.floor(timeMs / 240) % 2;
+    ctx.fillStyle = "#ffffff";
+    const s1x = dx - 4;
+    const s1y = dy + 8 + sparklePhase * 3;
+    ctx.fillRect(s1x, s1y, 3, 3);
+    ctx.fillRect(dx + dw + 2, dy + 14 - sparklePhase * 3, 3, 3);
+    ctx.fillStyle = "#a5f3fc";
+    ctx.fillRect(dx + dw - 6, dy - 4 + sparklePhase * 2, 2, 2);
   } else if (monsterId === "404-ghost") {
     const pal: Palette = {
       O: "#1e1b4b",
-      W: "#e0e7ff",
+      W: "#eef2ff",
       w: "#a5b4fc",
       E: "#ef4444",
       D: "#312e81",
@@ -472,7 +468,6 @@ export function drawMonsterSprite(
     const sp = renderMatrixToCanvas(`mob-bat-${flap ? 1 : 0}`, rows, pal);
     ctx.drawImage(sp, dx, dy + bob, dw, dh);
   } else {
-    // Legacy Dragon
     const pal: Palette = {
       O: "#1e1b18",
       R: "#dc2626",
@@ -553,42 +548,12 @@ export function drawChestSprite(
 }
 
 export function HeroPortraitCanvas({ size = 44 }: { size?: number }) {
-  const ref = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingEnabled = false;
-
-    const portraitRows = [
-      "...OOOOOOOOOO...",
-      "..OHHHHHHHHHHO..",
-      ".OHhHHHHHHHHhHO.",
-      ".OOGGGGGGGGGGOO.",
-      ".OHSSSSSSSSSSHO.",
-      ".OOSSEESSSSEESO.",
-      ".OOSSSSSSSSSSOO.",
-      "..OSSsSSSSsSSO..",
-      "..OORRRRRRRROO..",
-      ".OrRBBBBBBBBRO..",
-      ".OrOBBBLGBBBRO..",
-      ".O.OBBBBBBBBOO..",
-    ];
-    const sp = renderMatrixToCanvas("hero-portrait", portraitRows, HERO_PALETTE);
-    ctx.drawImage(sp, 0, 0, canvas.width, canvas.height);
-  }, []);
-
   return (
-    <canvas
-      ref={ref}
-      width={16}
-      height={12}
-      style={{ width: size, height: Math.round(size * 0.85) }}
-      className="pixelated rounded-sm bg-[#162754] border-2 border-white/80 shrink-0"
-      aria-label="主人公 YUUKI のドット絵アイコン"
+    <img
+      src="/art/hero-portrait.jpg"
+      alt="主人公 YUUKI のドット絵ポートレート"
+      style={{ width: size, height: size }}
+      className="pixelated rounded-sm object-cover bg-[#162754] border-2 border-white/90 shrink-0"
     />
   );
 }
@@ -603,84 +568,32 @@ export function CampfireBannerCanvas() {
     if (!ctx) return;
 
     let animId = 0;
-    const stars = Array.from({ length: 42 }, (_, i) => ({
-      x: (i * 73 + 19) % 320,
-      y: (i * 31 + 7) % 62,
-      phase: i * 0.7,
+    const embers = Array.from({ length: 16 }, (_, i) => ({
+      x: 330 + ((i * 23) % 70),
+      speed: 0.4 + (i % 4) * 0.25,
+      phase: i * 17,
     }));
 
     const render = (t: number) => {
-      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const pulse = 0.14 + Math.sin(t / 130) * 0.05;
+      const grad = ctx.createRadialGradient(365, 210, 12, 365, 210, 160);
+      grad.addColorStop(0, `rgba(255, 190, 80, ${pulse})`);
+      grad.addColorStop(1, "rgba(255, 120, 40, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Night sky gradient bands
-      ctx.fillStyle = "#080f26";
-      ctx.fillRect(0, 0, 320, 110);
-      ctx.fillStyle = "#0d1a3d";
-      ctx.fillRect(0, 42, 320, 40);
-      ctx.fillStyle = "#12244d";
-      ctx.fillRect(0, 72, 320, 18);
-
-      // Stars
-      for (const s of stars) {
-        const blink = Math.sin(t / 450 + s.phase);
-        ctx.fillStyle = blink > 0.2 ? "#fff3b0" : "#7b93c9";
-        ctx.fillRect(s.x, s.y, blink > 0.7 ? 2 : 1, blink > 0.7 ? 2 : 1);
+      for (const e of embers) {
+        const y = 230 - (((t * 0.04 * e.speed + e.phase) % 140));
+        const alpha = Math.max(0, 1 - (230 - y) / 140);
+        ctx.fillStyle = `rgba(253, 224, 71, ${alpha.toFixed(2)})`;
+        ctx.fillRect(
+          Math.round(e.x + Math.sin(t / 300 + e.phase) * 6),
+          Math.round(y),
+          3,
+          3
+        );
       }
-
-      // Distant hills
-      ctx.fillStyle = "#0a1328";
-      ctx.fillRect(0, 76, 320, 16);
-      ctx.fillRect(20, 68, 70, 10);
-      ctx.fillRect(190, 65, 95, 14);
-
-      // Ground
-      ctx.fillStyle = "#162d26";
-      ctx.fillRect(0, 88, 320, 22);
-      ctx.fillStyle = "#1f3f33";
-      ctx.fillRect(0, 88, 320, 4);
-
-      // Campfire warm glow
-      const flicker = Math.sin(t / 110) * 3;
-      ctx.fillStyle = "rgba(255, 150, 50, 0.14)";
-      ctx.beginPath();
-      ctx.arc(140, 84, 34 + flicker, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Logs
-      ctx.fillStyle = "#5c3820";
-      ctx.fillRect(130, 88, 20, 5);
-      ctx.fillStyle = "#3e2313";
-      ctx.fillRect(133, 90, 14, 3);
-
-      // Pixel flames
-      const f = Math.floor(t / 130) % 3;
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(134, 78 - f, 12, 10 + f);
-      ctx.fillStyle = "#f97316";
-      ctx.fillRect(136, 75 + (f % 2), 8, 12);
-      ctx.fillStyle = "#fde047";
-      ctx.fillRect(138, 79 - (f % 2), 4, 8);
-
-      // Log bench & Hero writing in diary
-      ctx.fillStyle = "#6e472b";
-      ctx.fillRect(172, 82, 34, 9);
-      ctx.fillStyle = "#4b2e1b";
-      ctx.fillRect(172, 88, 34, 3);
-
-      // Small pixel camera on rock
-      ctx.fillStyle = "#475569";
-      ctx.fillRect(92, 83, 18, 9);
-      ctx.fillStyle = "#cbd5e1";
-      ctx.fillRect(97, 78, 8, 6);
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(99, 80, 4, 3);
-
-      // Male hero sitting / facing campfire (small scale)
-      drawMaleHero(ctx, 178, 65, 22, 25, "left", 0, false);
-
-      // Open white journal in hands
-      ctx.fillStyle = "#fef9c3";
-      ctx.fillRect(173, 78, 7, 5);
 
       animId = window.requestAnimationFrame(render);
     };
@@ -690,12 +603,18 @@ export function CampfireBannerCanvas() {
   }, []);
 
   return (
-    <canvas
-      ref={ref}
-      width={320}
-      height={110}
-      className="pixelated w-full h-36 sm:h-48 object-cover rounded border-2 border-white/80"
-      aria-label="焚き火の前で旅の日誌を書く主人公のドット絵バナー"
-    />
+    <div className="relative w-full h-44 sm:h-64 md:h-72 overflow-hidden bg-[#080f26]">
+      <img
+        src="/art/diary-campfire-banner.jpg"
+        alt="星空の下、焚き火のそばで旅の日誌を書く主人公"
+        className="w-full h-full object-cover object-[50%_72%] pixelated"
+      />
+      <canvas
+        ref={ref}
+        width={960}
+        height={280}
+        className="absolute inset-0 w-full h-full pointer-events-none"
+      />
+    </div>
   );
 }

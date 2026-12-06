@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Trophy, RotateCcw, Swords } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, RotateCcw, Swords, Trophy } from "lucide-react";
 import {
   ENEMIES,
   EnemyDef,
@@ -9,6 +10,7 @@ import {
   HERO_SKILLS,
 } from "@/game/minigame/battleData";
 import { drawMaleHero, drawMonsterSprite } from "@/game/sprites/pixelSprites";
+import { QuickCommandBar } from "@/components/rpg-ui/QuickCommandBar";
 import { usePlayer } from "@/lib/playerStore";
 import { sound } from "@/lib/sound";
 
@@ -45,6 +47,7 @@ export function BattleArenaClient() {
   );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const bgImgRef = useRef<HTMLImageElement | null>(null);
   const fxRef = useRef<{
     flashAlpha: number;
     shakeFrames: number;
@@ -57,7 +60,14 @@ export function BattleArenaClient() {
     floats: [],
   });
 
-  // Sync initial stats if localStorage hydrates
+  useEffect(() => {
+    const img = new Image();
+    img.src = "/art/battle-bg.jpg";
+    img.onload = () => {
+      bgImgRef.current = img;
+    };
+  }, []);
+
   useEffect(() => {
     setHeroHp((hp) => Math.min(player.maxHp, Math.max(hp, player.maxHp)));
     setHeroMp((mp) => Math.min(player.maxMp, Math.max(mp, player.maxMp)));
@@ -73,10 +83,10 @@ export function BattleArenaClient() {
   }, [player.soundEnabled]);
 
   const spawnFloat = (text: string, color: string, x: number, y: number) => {
-    fxRef.current.floats.push({ text, color, x, y, ttl: 46 });
+    fxRef.current.floats.push({ text, color, x, y, ttl: 48 });
   };
 
-  // Canvas battle scene loop (same male hero sprite vs pixel monster)
+  // High-craft Pixel Hillside Battle Canvas matching mockup_03
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -86,75 +96,60 @@ export function BattleArenaClient() {
     let animId = 0;
 
     const render = (now: number) => {
-      const W = 480;
-      const H = 220;
+      const W = 720;
+      const H = 370;
       ctx.imageSmoothingEnabled = false;
 
       ctx.save();
       if (fxRef.current.shakeFrames > 0) {
         fxRef.current.shakeFrames -= 1;
-        const sx = (Math.random() - 0.5) * 8;
-        const sy = (Math.random() - 0.5) * 6;
+        const sx = (Math.random() - 0.5) * 10;
+        const sy = (Math.random() - 0.5) * 7;
         ctx.translate(sx, sy);
       }
 
-      // Bright anime JRPG sky & distant mountains
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, 140);
-      skyGrad.addColorStop(0, "#38bdf8");
-      skyGrad.addColorStop(1, "#bae6fd");
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, W, 140);
-
-      // Fluffy pixel clouds
-      const cloudShift = Math.floor((now / 90) % 480);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect((60 + cloudShift) % 520 - 40, 26, 56, 14);
-      ctx.fillRect((74 + cloudShift) % 520 - 40, 18, 28, 10);
-      ctx.fillRect((260 + cloudShift * 0.6) % 520 - 40, 40, 68, 14);
-
-      // Distant mountains
-      ctx.fillStyle = "#3b82f6";
-      ctx.beginPath();
-      ctx.moveTo(0, 140);
-      ctx.lineTo(110, 82);
-      ctx.lineTo(220, 140);
-      ctx.lineTo(350, 74);
-      ctx.lineTo(480, 130);
-      ctx.lineTo(480, 140);
-      ctx.closePath();
-      ctx.fill();
-
-      // Sunlit grassy hillside
-      ctx.fillStyle = "#4ade80";
-      ctx.fillRect(0, 132, W, 88);
-      ctx.fillStyle = "#22c55e";
-      ctx.fillRect(0, 152, W, 68);
-      ctx.fillStyle = "#16a34a";
-      ctx.fillRect(0, 185, W, 35);
-
-      // Grass blades
-      ctx.fillStyle = "#86efac";
-      for (let gx = 16; gx < W; gx += 44) {
-        ctx.fillRect(gx, 146 + (gx % 12), 6, 3);
+      if (bgImgRef.current) {
+        ctx.drawImage(bgImgRef.current, 0, 0, W, H);
+      } else {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = "#4ade80";
+        ctx.fillRect(0, 210, W, 160);
       }
 
-      // Hero on left (same male hero character!)
-      const lunge = fxRef.current.heroAttackFrames > 0 ? 18 : 0;
+      // Hero on left hillside (with ground shadow)
+      const lunge = fxRef.current.heroAttackFrames > 0 ? 28 : 0;
       if (fxRef.current.heroAttackFrames > 0) {
         fxRef.current.heroAttackFrames -= 1;
       }
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
-      ctx.fillRect(92 + lunge, 174, 42, 8);
-      drawMaleHero(ctx, 88 + lunge, 122, 48, 54, "right", 0, true);
+      const idleBob = Math.round(Math.sin(now / 360) * 2);
 
-      // Monster on right (if still alive)
+      ctx.fillStyle = "rgba(11, 22, 51, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(216 + lunge, 286, 42, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawMaleHero(
+        ctx,
+        162 + lunge,
+        168 + idleBob,
+        112,
+        118,
+        "right",
+        0,
+        true
+      );
+
+      // Enemy on right hillside
       if (enemyHp > 0) {
-        ctx.fillStyle = "rgba(0,0,0,0.25)";
-        ctx.fillRect(326, 174, 56, 8);
-        drawMonsterSprite(ctx, currentEnemy.id, 322, 114, 64, 62, now);
+        ctx.fillStyle = "rgba(11, 22, 51, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(508, 268, 38, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawMonsterSprite(ctx, currentEnemy.id, 458, 174, 98, 92, now);
       }
 
-      // Flash overlay
+      // Flash effect
       if (fxRef.current.flashAlpha > 0) {
         ctx.fillStyle = `rgba(255, 255, 255, ${fxRef.current.flashAlpha})`;
         ctx.fillRect(0, 0, W, H);
@@ -164,9 +159,9 @@ export function BattleArenaClient() {
       // Floating damage/heal numbers
       fxRef.current.floats = fxRef.current.floats.filter((f) => f.ttl > 0);
       for (const f of fxRef.current.floats) {
-        f.y -= 0.7;
+        f.y -= 0.9;
         f.ttl -= 1;
-        ctx.font = "bold 18px monospace";
+        ctx.font = "bold 24px monospace";
         ctx.textAlign = "center";
         ctx.fillStyle = "#0b1633";
         ctx.fillText(f.text, f.x + 2, f.y + 2);
@@ -190,7 +185,9 @@ export function BattleArenaClient() {
       setHeroHp(player.maxHp);
       setHeroMp(player.maxMp);
       setAtkBonus(0);
-      setItemQtys(Object.fromEntries(HERO_ITEMS.map((i) => [i.id, i.initialQty])));
+      setItemQtys(
+        Object.fromEntries(HERO_ITEMS.map((i) => [i.id, i.initialQty]))
+      );
       if (resetScore) setScore(0);
       setMenuMode("root");
       setPhase("player");
@@ -213,7 +210,7 @@ export function BattleArenaClient() {
         setPhase("victory");
         setMessage(
           res.leveledUp
-            ? `${currentEnemy.name} を たおした！ EXP +${currentEnemy.exp}！ レベルが ${res.newLevel} に あがった！`
+            ? `${currentEnemy.name} を たおした！ EXP +${currentEnemy.exp}！ LV ${res.newLevel} に あがった！`
             : `${currentEnemy.name} を たおした！ EXP +${currentEnemy.exp} / SCORE +${currentEnemy.score}！`
         );
         return;
@@ -222,17 +219,19 @@ export function BattleArenaClient() {
       window.setTimeout(() => {
         const raw = Math.max(
           4,
-          currentEnemy.atk - Math.floor(player.def * 0.35) + Math.floor(Math.random() * 5)
+          currentEnemy.atk -
+            Math.floor(player.def * 0.35) +
+            Math.floor(Math.random() * 5)
         );
         sound.playHit();
         fxRef.current.shakeFrames = 8;
-        spawnFloat(`-${raw}`, "#f87171", 112, 118);
+        spawnFloat(`-${raw}`, "#f87171", 216, 158);
 
         const afterHp = Math.max(0, currentHeroHp - raw);
         setHeroHp(afterHp);
         if (afterHp <= 0) {
           setPhase("defeat");
-          setMessage(`${player.name} は ちからつきた…… 宿屋で休んで再挑戦しよう！`);
+          setMessage(`${player.name} は ちからつきた…… もういちど 挑戦しよう！`);
         } else {
           setPhase("player");
           setMessage(`${currentEnemy.name} の こうげき！ ${raw} の ダメージ！`);
@@ -256,11 +255,11 @@ export function BattleArenaClient() {
       sound.playCrit();
       fxRef.current.flashAlpha = 0.7;
       fxRef.current.shakeFrames = 10;
-      spawnFloat(`会心 ${dmg}!`, "#facc15", 354, 108);
+      spawnFloat(`会心 ${dmg}!`, "#facc15", 506, 152);
     } else {
       sound.playHit();
       fxRef.current.shakeFrames = 5;
-      spawnFloat(`-${dmg}`, "#ffffff", 354, 114);
+      spawnFloat(`-${dmg}`, "#ffffff", 506, 160);
     }
 
     const nextEnemyHp = Math.max(0, enemyHp - dmg);
@@ -293,8 +292,10 @@ export function BattleArenaClient() {
       const nextHp = Math.min(player.maxHp, heroHp + healAmount);
       setHeroHp(nextHp);
       sound.playHeal();
-      spawnFloat(`+${healAmount}`, "#4ade80", 112, 116);
-      setMessage(`${player.name} は ${skill.name} を となえた！ HPが ${healAmount} かいふく！`);
+      spawnFloat(`+${healAmount}`, "#4ade80", 216, 158);
+      setMessage(
+        `${player.name} は ${skill.name} を となえた！ HPが ${healAmount} かいふく！`
+      );
       runEnemyTurn(enemyHp, nextHp);
     } else {
       const dmg = Math.round(
@@ -304,11 +305,13 @@ export function BattleArenaClient() {
       fxRef.current.heroAttackFrames = 14;
       fxRef.current.flashAlpha = 0.8;
       fxRef.current.shakeFrames = 10;
-      spawnFloat(`-${dmg}!`, "#38bdf8", 354, 106);
+      spawnFloat(`-${dmg}!`, "#38bdf8", 506, 150);
 
       const nextEnemyHp = Math.max(0, enemyHp - dmg);
       setEnemyHp(nextEnemyHp);
-      setMessage(`${skill.name}！ ${currentEnemy.name} に ${dmg} の 大ダメージ！`);
+      setMessage(
+        `${skill.name}！ ${currentEnemy.name} に ${dmg} の 大ダメージ！`
+      );
       runEnemyTurn(nextEnemyHp, heroHp);
     }
   };
@@ -331,19 +334,21 @@ export function BattleArenaClient() {
       nextHp = Math.min(player.maxHp, heroHp + item.amount);
       setHeroHp(nextHp);
       sound.playHeal();
-      spawnFloat(`+${item.amount}`, "#4ade80", 112, 116);
+      spawnFloat(`+${item.amount}`, "#4ade80", 216, 158);
       setMessage(`${item.name} を つかった！ HPが ${item.amount} かいふく！`);
     } else if (item.kind === "mp") {
       const nextMp = Math.min(player.maxMp, heroMp + item.amount);
       setHeroMp(nextMp);
       sound.playHeal();
-      spawnFloat(`+${item.amount}MP`, "#38bdf8", 112, 116);
+      spawnFloat(`+${item.amount}MP`, "#38bdf8", 216, 158);
       setMessage(`${item.name} を つかった！ MPが ${item.amount} かいふく！`);
     } else {
       setAtkBonus((b) => b + item.amount);
       sound.playShutter();
-      spawnFloat(`ATK+${item.amount}`, "#facc15", 112, 116);
-      setMessage(`${item.name} を 装填した！ こうげきりょくが ${item.amount} あがった！`);
+      spawnFloat(`ATK+${item.amount}`, "#facc15", 216, 158);
+      setMessage(
+        `${item.name} を 装填！ こうげきりょくが ${item.amount} あがった！`
+      );
     }
 
     runEnemyTurn(enemyHp, nextHp);
@@ -357,69 +362,60 @@ export function BattleArenaClient() {
   };
 
   return (
-    <div className="space-y-3">
-      {/* Opponent Selector */}
-      <div className="rpg-window p-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-pixel text-xs text-slate-300 mr-1">
-            あいてを選ぶ:
-          </span>
-          {ENEMIES.map((enemy, idx) => (
-            <button
-              key={enemy.id}
-              type="button"
-              onClick={() => {
-                sound.playCursor();
-                startEnemy(idx, false);
-              }}
-              className={`px-2.5 py-1 rounded text-xs font-pixel border transition-colors ${
-                enemyIdx === idx
-                  ? "bg-rpg-gold text-rpg-navy border-white font-bold"
-                  : "bg-[#0e1b3d] text-slate-200 border-white/30 hover:border-white"
-              }`}
-            >
-              {enemy.name}
-            </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 font-pixel text-xs text-rpg-gold">
+    <div className="min-h-screen flex flex-col bg-[#0b1633] text-slate-100 pb-28">
+      {/* Compact Header */}
+      <header className="px-3 sm:px-6 pt-3 pb-2 flex items-center justify-between max-w-4xl w-full mx-auto">
+        <Link
+          href="/"
+          onClick={() => sound.playCancel()}
+          className="font-pixel text-xs sm:text-sm text-slate-300 hover:text-rpg-gold flex items-center gap-1.5"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>村へもどる</span>
+        </Link>
+        <div className="font-pixel text-xs sm:text-sm text-rpg-gold flex items-center gap-1.5">
           <Trophy className="w-4 h-4" />
           <span>HIGH SCORE: {player.highScore}</span>
         </div>
-      </div>
+      </header>
 
-      {/* Main DQ Battle Frame */}
-      <div className="rpg-window max-w-3xl mx-auto p-3 sm:p-4 space-y-3">
-        {/* Top Status Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div className="sm:col-span-2 rpg-window bg-[#0e1b3d] px-3 py-1.5 flex flex-wrap items-center justify-between gap-3 font-pixel text-xs sm:text-sm">
-            <span className="text-white">{player.name}</span>
+      {/* Main Mockup-03 Retro JRPG Battle Cabinet */}
+      <main className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 flex flex-col justify-center">
+        {/* Split Flush Top Status Bar matching mockup_03 */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+          <div className="sm:col-span-9 rpg-window px-3.5 py-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 font-pixel text-xs sm:text-base">
+            <span className="text-white tracking-wider">{player.name}</span>
             <span className="text-rpg-gold">LV {player.level}</span>
-            <span className={heroHp <= player.maxHp * 0.25 ? "text-red-400" : "text-emerald-300"}>
+            <span
+              className={
+                heroHp <= player.maxHp * 0.25 ? "text-rose-400" : "text-white"
+              }
+            >
               HP {heroHp}/{player.maxHp}
             </span>
             <span className="text-sky-300">
               MP {heroMp}/{player.maxMp}
             </span>
           </div>
-          <div className="rpg-window bg-[#0e1b3d] px-3 py-1.5 flex items-center justify-between font-pixel text-xs sm:text-sm">
-            <span className="text-slate-300">SCORE</span>
-            <span className="text-rpg-gold">{score}</span>
+          <div className="sm:col-span-3 rpg-window px-3.5 py-2 flex items-center justify-between sm:justify-center gap-2 font-pixel text-xs sm:text-base">
+            <span className="text-slate-300 sm:hidden">SCORE</span>
+            <span className="text-white tracking-wider">SCORE {score}</span>
           </div>
         </div>
 
-        {/* Center Pixel Battle Canvas */}
-        <div className="relative border-2 border-white rounded overflow-hidden bg-[#0b1633]">
+        {/* Battle Viewport with Sunlit Pixel Backdrop & Overlaid Bottom-Center Command Box */}
+        <div className="relative mt-1 border-[3px] border-white shadow-[0_12px_32px_rgba(0,0,0,0.65)] bg-[#081026] overflow-hidden">
           <canvas
             ref={canvasRef}
-            width={480}
-            height={220}
-            className="w-full max-h-[210px] object-contain mx-auto block pixelated"
+            width={720}
+            height={370}
+            className="w-full max-h-[52vh] sm:max-h-[430px] object-cover block pixelated"
           />
-          {/* Enemy HP floating bar */}
-          <div className="absolute top-2 right-2 rpg-window px-2.5 py-1 text-[11px] font-pixel">
+
+          {/* Compact Enemy Name + HP Bar at Top-Right */}
+          <div className="absolute top-2.5 right-2.5 rpg-window px-2.5 py-1 text-[11px] font-pixel">
             <div className="text-white">{currentEnemy.name}</div>
-            <div className="w-28 h-2 bg-slate-800 border border-white/50 mt-1 overflow-hidden">
+            <div className="w-28 h-2 bg-slate-900 border border-white/60 mt-1 overflow-hidden">
               <div
                 className="h-full bg-rose-500 transition-all duration-300"
                 style={{
@@ -428,188 +424,191 @@ export function BattleArenaClient() {
               />
             </div>
           </div>
-        </div>
 
-        {/* Bottom Command & Message Area */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          {/* Command Box */}
-          <div className="md:col-span-5 rpg-window bg-[#0e1b3d] p-3">
-            {phase === "victory" || phase === "defeat" ? (
-              <div className="space-y-2">
-                {phase === "victory" && enemyIdx + 1 < ENEMIES.length ? (
+          {/* Battle Message Strip (Compact, sits cleanly above Command Window) */}
+          <div className="absolute top-2.5 left-2.5 max-w-[65%] sm:max-w-md rpg-window px-3 py-1.5">
+            <p className="font-pixel text-xs sm:text-sm text-white leading-snug">
+              {message}
+            </p>
+          </div>
+
+          {/* Floating Bottom-Center DQ Command Window (Exact Mockup-03 Layout) */}
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[88%] sm:w-[340px] z-10">
+            <div className="rpg-window px-4 py-3">
+              {phase === "victory" || phase === "defeat" ? (
+                <div className="space-y-1.5 font-pixel text-xs sm:text-sm">
+                  {phase === "victory" && enemyIdx + 1 < ENEMIES.length ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.playConfirm();
+                        startEnemy(enemyIdx + 1, false);
+                      }}
+                      className="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-rpg-gold flex items-center gap-2"
+                    >
+                      <Swords className="w-3.5 h-3.5" />
+                      <span>つぎ（{ENEMIES[enemyIdx + 1].name}）へ！</span>
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {
                       sound.playConfirm();
-                      startEnemy(enemyIdx + 1, false);
+                      startEnemy(enemyIdx, phase === "defeat");
                     }}
-                    className="w-full text-left px-3 py-2 rounded bg-white/10 hover:bg-white/20 font-pixel text-sm text-rpg-gold flex items-center gap-2"
+                    className="w-full text-left px-2 py-1 rounded hover:bg-white/10 text-white flex items-center gap-2"
                   >
-                    <Swords className="w-4 h-4" />
-                    <span>つぎの強敵（{ENEMIES[enemyIdx + 1].name}）へ！</span>
+                    <RotateCcw className="w-3.5 h-3.5 text-sky-300" />
+                    <span>もういちど たたかう</span>
                   </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playConfirm();
-                    startEnemy(enemyIdx, phase === "defeat");
-                  }}
-                  className="w-full text-left px-3 py-2 rounded bg-white/5 hover:bg-white/15 font-pixel text-sm text-white flex items-center gap-2"
-                >
-                  <RotateCcw className="w-4 h-4 text-sky-300" />
-                  <span>もういちど たたかう</span>
-                </button>
-              </div>
-            ) : menuMode === "root" ? (
-              <div className="grid grid-cols-2 gap-2 font-pixel text-sm">
-                <button
-                  type="button"
-                  disabled={phase !== "player"}
-                  onClick={handleBasicAttack}
-                  className="group text-left px-3 py-2 rounded hover:bg-white/10 text-white hover:text-rpg-gold disabled:opacity-50"
-                >
-                  <span className="dq-cursor text-rpg-gold mr-1.5">▶</span>
-                  たたかう
-                </button>
-                <button
-                  type="button"
-                  disabled={phase !== "player"}
-                  onClick={() => {
-                    sound.playCursor();
-                    setMenuMode("skill");
-                  }}
-                  className="group text-left px-3 py-2 rounded hover:bg-white/10 text-white hover:text-rpg-gold disabled:opacity-50"
-                >
-                  <span className="opacity-0 group-hover:opacity-100 text-rpg-gold mr-1.5">
-                    ▶
-                  </span>
-                  スキル
-                </button>
-                <button
-                  type="button"
-                  disabled={phase !== "player"}
-                  onClick={() => {
-                    sound.playCursor();
-                    setMenuMode("item");
-                  }}
-                  className="group text-left px-3 py-2 rounded hover:bg-white/10 text-white hover:text-rpg-gold disabled:opacity-50"
-                >
-                  <span className="opacity-0 group-hover:opacity-100 text-rpg-gold mr-1.5">
-                    ▶
-                  </span>
-                  どうぐ
-                </button>
-                <button
-                  type="button"
-                  disabled={phase !== "player"}
-                  onClick={handleRun}
-                  className="group text-left px-3 py-2 rounded hover:bg-white/10 text-white hover:text-rpg-gold disabled:opacity-50"
-                >
-                  <span className="opacity-0 group-hover:opacity-100 text-rpg-gold mr-1.5">
-                    ▶
-                  </span>
-                  にげる
-                </button>
-              </div>
-            ) : menuMode === "skill" ? (
-              <div className="space-y-1.5 font-pixel text-xs sm:text-sm">
-                {HERO_SKILLS.map((sk) => (
+                </div>
+              ) : menuMode === "root" ? (
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 font-pixel text-sm sm:text-base">
                   <button
-                    key={sk.id}
                     type="button"
-                    onClick={() => handleUseSkill(sk.id)}
-                    className="w-full flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-white/10 text-left text-white hover:text-rpg-gold"
+                    disabled={phase !== "player"}
+                    onClick={handleBasicAttack}
+                    className="group text-left px-1.5 py-0.5 text-white hover:text-rpg-gold disabled:opacity-50"
                   >
-                    <span>▶ {sk.name}</span>
-                    <span className="text-sky-300">MP {sk.mpCost}</span>
+                    <span className="dq-cursor text-white group-hover:text-rpg-gold mr-1.5">
+                      ▶
+                    </span>
+                    たたかう
                   </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playCancel();
-                    setMenuMode("root");
-                  }}
-                  className="w-full text-left px-2.5 py-1 text-xs text-slate-400 hover:text-white"
-                >
-                  ◀ もどる
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-1.5 font-pixel text-xs sm:text-sm">
-                {HERO_ITEMS.map((it) => {
-                  const qty = itemQtys[it.id] || 0;
-                  return (
+                  <button
+                    type="button"
+                    disabled={phase !== "player"}
+                    onClick={() => {
+                      sound.playCursor();
+                      setMenuMode("skill");
+                    }}
+                    className="group text-left px-1.5 py-0.5 text-white hover:text-rpg-gold disabled:opacity-50"
+                  >
+                    <span className="opacity-0 group-hover:opacity-100 text-rpg-gold mr-1.5">
+                      ▶
+                    </span>
+                    スキル
+                  </button>
+                  <button
+                    type="button"
+                    disabled={phase !== "player"}
+                    onClick={() => {
+                      sound.playCursor();
+                      setMenuMode("item");
+                    }}
+                    className="group text-left px-1.5 py-0.5 text-white hover:text-rpg-gold disabled:opacity-50"
+                  >
+                    <span className="opacity-0 group-hover:opacity-100 text-rpg-gold mr-1.5">
+                      ▶
+                    </span>
+                    どうぐ
+                  </button>
+                  <button
+                    type="button"
+                    disabled={phase !== "player"}
+                    onClick={handleRun}
+                    className="group text-left px-1.5 py-0.5 text-white hover:text-rpg-gold disabled:opacity-50"
+                  >
+                    <span className="opacity-0 group-hover:opacity-100 text-rpg-gold mr-1.5">
+                      ▶
+                    </span>
+                    にげる
+                  </button>
+                </div>
+              ) : menuMode === "skill" ? (
+                <div className="space-y-1 font-pixel text-xs sm:text-sm">
+                  {HERO_SKILLS.map((sk) => (
                     <button
-                      key={it.id}
+                      key={sk.id}
                       type="button"
-                      disabled={qty <= 0}
-                      onClick={() => handleUseItem(it.id)}
-                      className="w-full flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-white/10 text-left text-white hover:text-rpg-gold disabled:opacity-40"
+                      onClick={() => handleUseSkill(sk.id)}
+                      className="w-full flex items-center justify-between px-1.5 py-1 hover:bg-white/10 text-white hover:text-rpg-gold"
                     >
-                      <span>▶ {it.name}</span>
-                      <span className="text-rpg-gold">×{qty}</span>
+                      <span>▶ {sk.name}</span>
+                      <span className="text-sky-300">MP {sk.mpCost}</span>
                     </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playCancel();
-                    setMenuMode("root");
-                  }}
-                  className="w-full text-left px-2.5 py-1 text-xs text-slate-400 hover:text-white"
-                >
-                  ◀ もどる
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Battle Message Log */}
-          <div className="md:col-span-7 rpg-window bg-[#0e1b3d] p-3.5 flex flex-col justify-between">
-            <div>
-              <div className="font-pixel text-[11px] text-sky-300 mb-1">
-                バトルログ
-              </div>
-              <p className="font-pixel text-sm sm:text-base text-white leading-relaxed">
-                {message}
-              </p>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playCancel();
+                      setMenuMode("root");
+                    }}
+                    className="w-full text-left px-1.5 py-0.5 text-xs text-slate-400 hover:text-white"
+                  >
+                    ◀ もどる
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-1 font-pixel text-xs sm:text-sm">
+                  {HERO_ITEMS.map((it) => {
+                    const qty = itemQtys[it.id] || 0;
+                    return (
+                      <button
+                        key={it.id}
+                        type="button"
+                        disabled={qty <= 0}
+                        onClick={() => handleUseItem(it.id)}
+                        className="w-full flex items-center justify-between px-1.5 py-1 hover:bg-white/10 text-white hover:text-rpg-gold disabled:opacity-40"
+                      >
+                        <span>▶ {it.name}</span>
+                        <span className="text-rpg-gold">×{qty}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sound.playCancel();
+                      setMenuMode("root");
+                    }}
+                    className="w-full text-left px-1.5 py-0.5 text-xs text-slate-400 hover:text-white"
+                  >
+                    ◀ もどる
+                  </button>
+                </div>
+              )}
             </div>
-            <p className="mt-2 text-xs text-slate-400">
-              {currentEnemy.desc}
-            </p>
           </div>
         </div>
-      </div>
 
-      {/* Monster Encyclopedia */}
-      <div className="rpg-window p-4">
-        <div className="font-pixel text-sm text-rpg-gold mb-3">
-          討伐ずかん（{player.defeatedMonsters.length} / {ENEMIES.length} 種類）
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-          {ENEMIES.map((e) => {
-            const defeated = player.defeatedMonsters.includes(e.id);
-            return (
-              <div
-                key={e.id}
-                className={`p-2.5 rounded border text-xs font-pixel ${
-                  defeated
-                    ? "bg-emerald-950/40 border-emerald-400/60 text-emerald-200"
-                    : "bg-slate-900/60 border-white/15 text-slate-400"
+        {/* Opponent Picker & Monster Encyclopedia Below Cabinet */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-pixel text-xs text-slate-400 mr-1">
+              あいて:
+            </span>
+            {ENEMIES.map((enemy, idx) => (
+              <button
+                key={enemy.id}
+                type="button"
+                onClick={() => {
+                  sound.playCursor();
+                  startEnemy(idx, false);
+                }}
+                className={`px-2.5 py-1 rounded text-xs font-pixel border transition-colors ${
+                  enemyIdx === idx
+                    ? "bg-rpg-gold text-rpg-navy border-white font-bold"
+                    : "bg-[#132347] text-slate-200 border-white/25 hover:border-white"
                 }`}
               >
-                <div>{defeated ? `★ ${e.name}` : "？？？？？"}</div>
-                <div className="text-[10px] mt-0.5 opacity-80">
-                  {defeated ? `EXP ${e.exp} / ${e.score}pts` : "未討伐"}
-                </div>
-              </div>
-            );
-          })}
+                {enemy.name}
+              </button>
+            ))}
+          </div>
+
+          <span className="font-pixel text-xs text-emerald-300">
+            討伐ずかん: {player.defeatedMonsters.length} / {ENEMIES.length}
+          </span>
         </div>
-      </div>
+      </main>
+
+      {/* Bottom Quick Command Bar */}
+      <footer className="fixed bottom-2.5 inset-x-2 z-30 pointer-events-none">
+        <div className="pointer-events-auto">
+          <QuickCommandBar compact />
+        </div>
+      </footer>
     </div>
   );
 }

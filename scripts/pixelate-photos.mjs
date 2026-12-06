@@ -40,20 +40,22 @@ async function main() {
 
     const image = sharp(inputPath);
     const metadata = await image.metadata();
-    const targetWidth = 64;
-    const targetHeight = metadata.width && metadata.height
-      ? Math.max(32, Math.round((targetWidth * metadata.height) / metadata.width))
-      : 42;
+    const targetWidth = 112;
+    const targetHeight =
+      metadata.width && metadata.height
+        ? Math.max(56, Math.round((targetWidth * metadata.height) / metadata.width))
+        : 74;
 
     await image
       .resize(targetWidth, targetHeight, {
         fit: "fill",
         kernel: sharp.kernel.lanczos3,
       })
+      .modulate({ saturation: 1.25, brightness: 1.03 })
       .png({
         palette: true,
-        colours: 28,
-        dither: 0.45,
+        colours: 24,
+        dither: 0.35,
       })
       .toFile(outputPath);
 
@@ -84,11 +86,17 @@ async function main() {
       }
     }
 
-    console.log(`Pixelated ${file} -> public/photos/pixel/${id}.png (${targetWidth}x${targetHeight})`);
+    console.log(
+      `Pixelated ${file} -> public/photos/pixel/${id}.png (${targetWidth}x${targetHeight})`
+    );
   }
 
   if (existingMeta.length > 0) {
-    fs.writeFileSync(PHOTOS_JSON, JSON.stringify(existingMeta, null, 2) + "\n", "utf-8");
+    fs.writeFileSync(
+      PHOTOS_JSON,
+      JSON.stringify(existingMeta, null, 2) + "\n",
+      "utf-8"
+    );
   }
 }
 

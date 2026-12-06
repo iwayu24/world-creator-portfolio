@@ -2,59 +2,72 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  User,
+  Image as ImageIcon,
+  Camera,
+  BookOpen,
+  Gamepad2,
+  Mail,
+  Map as MapIcon,
+} from "lucide-react";
 import { sound } from "@/lib/sound";
 
 const COMMANDS = [
-  { href: "/", label: "MAP", ja: "村マップ" },
-  { href: "/profile", label: "PROFILE", ja: "つよさ" },
-  { href: "/works", label: "WORKS", ja: "工房" },
-  { href: "/photo", label: "PHOTO", ja: "写真館" },
-  { href: "/diary", label: "DIARY", ja: "日誌" },
-  { href: "/game", label: "GAME", ja: "闘技場" },
-  { href: "/contact", label: "POST", ja: "連絡" },
+  { href: "/profile", label: "PROFILE", Icon: User },
+  { href: "/works", label: "WORKS", Icon: ImageIcon },
+  { href: "/photo", label: "PHOTO", Icon: Camera },
+  { href: "/diary", label: "DIARY", Icon: BookOpen },
+  { href: "/game", label: "GAME", Icon: Gamepad2 },
+  { href: "/contact", label: "POST", Icon: Mail },
 ];
 
 export function QuickCommandBar({ compact = false }: { compact?: boolean }) {
   const pathname = usePathname();
+  const isHome = pathname === "/";
+
+  const items = isHome
+    ? COMMANDS
+    : [{ href: "/", label: "MAP", Icon: MapIcon }, ...COMMANDS];
 
   return (
     <nav
       aria-label="冒険コマンドメニュー"
-      className="rpg-window px-2 py-1.5 sm:px-4 sm:py-2 w-full max-w-4xl mx-auto"
+      className="rpg-window px-2.5 py-2 sm:px-5 sm:py-2.5 w-fit max-w-full mx-auto"
     >
-      <ul className="flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-between gap-1 sm:gap-2">
-        {COMMANDS.map((cmd) => {
+      <ul className="flex items-center justify-center gap-2 sm:gap-5 overflow-x-auto">
+        {items.map(({ href, label, Icon }) => {
           const isActive =
-            cmd.href === "/"
-              ? pathname === "/"
-              : pathname.startsWith(cmd.href);
+            href === "/" ? pathname === "/" : pathname.startsWith(href);
 
           return (
-            <li key={cmd.href}>
+            <li key={href} className="shrink-0">
               <Link
-                href={cmd.href}
+                href={href}
                 onClick={() => sound.playConfirm()}
-                className={`group flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded text-xs sm:text-sm font-pixel transition-colors ${
+                className={`group flex flex-col items-center gap-1 px-1.5 py-0.5 sm:px-2 rounded transition-colors ${
                   isActive
-                    ? "bg-white/15 text-rpg-gold"
-                    : "text-slate-100 hover:bg-white/10 hover:text-rpg-gold"
+                    ? "text-rpg-gold"
+                    : "text-white hover:text-rpg-gold"
                 }`}
               >
-                <span
-                  className={`text-[10px] sm:text-xs ${
-                    isActive
-                      ? "dq-cursor text-rpg-gold"
-                      : "opacity-0 group-hover:opacity-100 text-white"
-                  }`}
-                >
-                  ▶
-                </span>
-                <span>{cmd.label}</span>
-                {!compact ? (
-                  <span className="hidden lg:inline text-[11px] text-slate-300/80 font-sans">
-                    {cmd.ja}
+                <Icon
+                  className={`${
+                    compact ? "w-4 h-4 sm:w-5 sm:h-5" : "w-5 h-5"
+                  } stroke-[2.2]`}
+                />
+                <div className="flex items-center gap-0.5 font-pixel text-[10px] sm:text-xs tracking-wider">
+                  <span
+                    className={`${
+                      isActive
+                        ? "dq-cursor text-rpg-gold"
+                        : "opacity-0 group-hover:opacity-100 text-white"
+                    } text-[9px]`}
+                  >
+                    ▶
                   </span>
-                ) : null}
+                  <span>{label}</span>
+                </div>
               </Link>
             </li>
           );

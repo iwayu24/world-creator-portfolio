@@ -95,23 +95,23 @@ export function DePixelImage({
       <img
         src={pixelSrc}
         alt={`${alt}（ドット絵表示）`}
-        className="w-full max-h-[46vh] object-contain pixelated rounded bg-black/40"
+        className="w-full aspect-[3/2] max-h-[52vh] object-cover pixelated bg-[#081026]"
       />
     );
   }
 
   return (
-    <div className="relative w-full flex items-center justify-center bg-black/40 rounded overflow-hidden">
+    <div className="relative w-full aspect-[3/2] max-h-[52vh] flex items-center justify-center bg-[#081026] overflow-hidden">
       <canvas
         ref={canvasRef}
-        className={`w-full max-h-[46vh] object-contain ${
+        className={`w-full h-full object-cover ${
           animating ? "block" : "hidden"
         }`}
       />
       <img
         src={hdSrc}
         alt={alt}
-        className={`w-full max-h-[46vh] object-contain ${
+        className={`w-full h-full object-cover ${
           animating ? "hidden" : "block"
         }`}
       />

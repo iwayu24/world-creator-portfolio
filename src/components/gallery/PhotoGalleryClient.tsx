@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Camera, ChevronLeft, ChevronRight, MapPin, Sparkles, X } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { PhotoItem } from "@/lib/content";
 import { DePixelImage } from "@/components/gallery/DePixelImage";
+import { QuickCommandBar } from "@/components/rpg-ui/QuickCommandBar";
 import { sound } from "@/lib/sound";
 
 export function PhotoGalleryClient({ photos }: { photos: PhotoItem[] }) {
@@ -49,96 +51,123 @@ export function PhotoGalleryClient({ photos }: { photos: PhotoItem[] }) {
   }, [closeModal, goNext, goPrev, selectedIdx]);
 
   return (
-    <div>
-      <div className="rpg-window p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs sm:text-sm font-pixel text-sky-200">
-          <Sparkles className="w-4 h-4 text-rpg-gold shrink-0" />
-          <span>
-            ドット絵の額縁をクリックすると、ピントが合うように本物の高解像度写真が開きます！
+    <div className="min-h-screen flex flex-col bg-[#222836] text-slate-100 relative overflow-x-hidden">
+      {/* Overhead Warm Museum Spotlights matching mockup_02 */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-12 h-[420px] opacity-40"
+        style={{
+          background:
+            "radial-gradient(ellipse 18% 55% at 18% 0%, rgba(255,210,125,0.55), transparent 75%), radial-gradient(ellipse 18% 55% at 50% 0%, rgba(255,210,125,0.55), transparent 75%), radial-gradient(ellipse 18% 55% at 82% 0%, rgba(255,210,125,0.55), transparent 75%)",
+        }}
+      />
+
+      {/* Lower Wood Wainscoting Paneling matching mockup_02 */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 border-t-4 border-[#1b120b]"
+        style={{
+          background:
+            "repeating-linear-gradient(90deg, #3a2315 0px, #3a2315 34px, #2b190f 34px, #2b190f 38px)",
+        }}
+      />
+
+      {/* Full-Width Mockup-02 Top RPG Header Bar */}
+      <header className="relative z-20 p-2 sm:p-3">
+        <div className="rpg-window px-3 py-2 sm:px-5 sm:py-2.5 flex items-center justify-between">
+          <Link
+            href="/"
+            onClick={() => sound.playCancel()}
+            className="font-pixel text-xs sm:text-sm text-slate-200 hover:text-rpg-gold flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">村へもどる</span>
+          </Link>
+
+          <h1 className="font-pixel text-base sm:text-xl tracking-widest text-white">
+            PHOTO GALLERY
+          </h1>
+
+          <span className="font-pixel text-xs text-rpg-gold">
+            {photos.length} WORKS
           </span>
         </div>
-        <span className="font-pixel text-xs text-rpg-gold">
-          全 {photos.length} 作品
-        </span>
-      </div>
+      </header>
 
-      {/* Museum Pixel Wall Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {photos.map((photo, idx) => (
-          <button
-            key={photo.id}
-            type="button"
-            onClick={() => openPhoto(idx)}
-            className="group text-left bg-[#1b1410] border-4 border-[#6e472b] shadow-[0_10px_24px_rgba(0,0,0,0.5)] p-3 rounded hover:-translate-y-1 hover:border-rpg-gold transition-all"
-          >
-            <div className="relative aspect-[3/2] overflow-hidden border-2 border-[#3f2716] bg-[#0b1633]">
-              <img
-                src={photo.pixelSrc}
-                alt={`${photo.title}（ドット絵サムネイル）`}
-                className="w-full h-full object-cover pixelated group-hover:scale-105 transition-transform duration-300"
-              />
-              <div className="absolute top-2 left-2 px-2 py-0.5 bg-[#0b1633]/90 border border-white/80 text-[10px] font-pixel text-rpg-gold">
-                PIXEL
-              </div>
-              <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity px-2.5 py-1 bg-[#0b1633]/95 border border-white text-xs font-pixel text-white">
-                <span className="dq-cursor text-rpg-gold mr-1">▶</span>
-                みる（HD）
-              </div>
-            </div>
+      {/* 3x2 Museum Wooden-Framed Pixel Paintings */}
+      <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 pt-4 pb-28">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          {photos.map((photo, idx) => (
+            <button
+              key={photo.id}
+              type="button"
+              onClick={() => openPhoto(idx)}
+              className="group relative text-left transition-transform duration-200 hover:-translate-y-1 focus:outline-none"
+              aria-label={`${photo.title} を高解像度で開く`}
+            >
+              {/* Multi-beveled Carved Wooden Frame */}
+              <div
+                className="p-3 sm:p-3.5 rounded-sm bg-[#59351e] border-[3px] border-[#29150a]"
+                style={{
+                  boxShadow:
+                    "inset 0 0 0 3px #7a4b2b, inset 0 0 0 6px #3a2011, 0 14px 28px rgba(0,0,0,0.65)",
+                }}
+              >
+                <div className="relative aspect-[3/2] overflow-hidden bg-[#0b1633] border-2 border-[#1f1008]">
+                  <img
+                    src={photo.pixelSrc}
+                    alt={`${photo.title}（ドット絵）`}
+                    className="w-full h-full object-cover pixelated group-hover:scale-[1.03] transition-transform duration-300"
+                  />
 
-            <div className="mt-3 px-1">
-              <h2 className="font-pixel text-base text-white group-hover:text-rpg-gold transition-colors">
-                {photo.title}
-              </h2>
-              <div className="mt-1 flex items-center justify-between text-xs text-slate-300">
-                <span className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3 text-sky-400" />
-                  {photo.location}
-                </span>
-                <span className="font-pixel text-[11px] text-slate-400">
-                  {photo.date}
-                </span>
+                  {/* Subtle hover plaque */}
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0b1633]/95 via-[#0b1633]/75 to-transparent px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-between">
+                    <span className="font-pixel text-xs text-white truncate">
+                      {photo.title}
+                    </span>
+                    <span className="font-pixel text-[11px] text-rpg-gold shrink-0 ml-2">
+                      ▶ HD
+                    </span>
+                  </div>
+                </div>
               </div>
-            </div>
-          </button>
-        ))}
-      </div>
+            </button>
+          ))}
+        </div>
+      </main>
 
-      {/* High-Resolution Lightbox Modal */}
+      {/* Bottom Quick Command Bar */}
+      <footer className="fixed bottom-2.5 inset-x-2 z-30 pointer-events-none">
+        <div className="pointer-events-auto">
+          <QuickCommandBar compact />
+        </div>
+      </footer>
+
+      {/* Centered Mockup-02 RPG Lightbox Modal */}
       {activePhoto ? (
         <div
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activePhoto.title}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-6"
           onClick={closeModal}
         >
           <div
-            className="rpg-window max-w-4xl w-full p-4 sm:p-6 relative max-h-[92vh] overflow-y-auto"
+            className="rpg-window w-full max-w-2xl p-4 sm:p-5 relative"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <div>
-                <h3 className="font-pixel text-lg sm:text-xl text-white">
-                  {activePhoto.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-sky-300 flex items-center gap-1.5 mt-0.5">
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>{activePhoto.location}</span>
-                  <span className="text-slate-400">•</span>
-                  <span>{activePhoto.date}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                aria-label="閉じる"
-                className="p-1.5 rounded border border-white/50 text-white hover:text-rpg-gold hover:border-rpg-gold"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            {/* Top-Right Close Button */}
+            <button
+              type="button"
+              onClick={closeModal}
+              aria-label="閉じる"
+              className="absolute top-2 right-2.5 z-10 text-white/90 hover:text-rpg-gold p-1"
+            >
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
 
-            {/* Image Display with De-Pixelation Reveal */}
-            <div className="border-2 border-white/80 rounded bg-black/50 p-1">
+            {/* Crisp White Inner Border Around Real HD Photo */}
+            <div className="mt-2 border-2 border-white bg-[#081026] overflow-hidden">
               <DePixelImage
                 hdSrc={activePhoto.hdSrc}
                 pixelSrc={activePhoto.pixelSrc}
@@ -147,76 +176,78 @@ export function PhotoGalleryClient({ photos }: { photos: PhotoItem[] }) {
               />
             </div>
 
-            {/* Metadata + PIXEL / HD Toggle Bar */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-pixel text-slate-200">
-                <span className="flex items-center gap-1.5 text-rpg-gold">
-                  <Camera className="w-3.5 h-3.5" />
-                  {activePhoto.camera}
+            {/* Bottom Metadata + PIXEL / HD Pill Toggle (matching mockup_02) */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="font-pixel text-xs sm:text-sm text-white tracking-wide flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span>{activePhoto.settings}</span>
+                <span className="text-sky-300 text-xs">
+                  {activePhoto.title}（{activePhoto.location}）
                 </span>
-                <span className="text-slate-300">{activePhoto.lens}</span>
-                <span className="text-sky-300">{activePhoto.settings}</span>
               </div>
 
-              <div className="flex items-center gap-2">
-                <div className="inline-flex rounded border-2 border-white bg-[#081026] p-0.5 font-pixel text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.playCursor();
-                      setViewMode("pixel");
-                    }}
-                    className={`px-2.5 py-1 rounded-sm transition-colors ${
-                      viewMode === "pixel"
-                        ? "bg-rpg-gold text-rpg-navy font-bold"
-                        : "text-slate-300 hover:text-white"
-                    }`}
-                  >
-                    PIXEL
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.playShutter();
-                      setViewMode("hd");
-                    }}
-                    className={`px-2.5 py-1 rounded-sm transition-colors ${
-                      viewMode === "hd"
-                        ? "bg-sky-400 text-rpg-navy font-bold"
-                        : "text-slate-300 hover:text-white"
-                    }`}
-                  >
-                    HD
-                  </button>
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (viewMode === "hd") {
+                    sound.playCursor();
+                    setViewMode("pixel");
+                  } else {
+                    sound.playShutter();
+                    setViewMode("hd");
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full border-2 border-white bg-[#081026] font-pixel text-xs text-white hover:border-rpg-gold transition-colors"
+                aria-label="PIXEL表示とHD表示を切り替える"
+              >
+                <span
+                  className={
+                    viewMode === "pixel" ? "text-rpg-gold" : "text-slate-300"
+                  }
+                >
+                  PIXEL
+                </span>
+                <span className="text-slate-400">/</span>
+                <span
+                  className={
+                    viewMode === "hd" ? "text-white font-bold" : "text-slate-400"
+                  }
+                >
+                  HD
+                </span>
+                <span
+                  className={`w-3.5 h-3.5 rounded-full transition-colors ${
+                    viewMode === "hd" ? "bg-white" : "bg-rpg-gold"
+                  }`}
+                />
+              </button>
             </div>
 
-            <p className="mt-3 text-sm text-slate-200 leading-relaxed bg-white/5 p-3 rounded border border-white/10">
-              {activePhoto.story}
-            </p>
-
-            {/* Prev / Next Navigation */}
-            <div className="mt-4 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={goPrev}
-                className="rpg-window px-3 py-1.5 text-xs font-pixel flex items-center gap-1 hover:text-rpg-gold"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>まえの写真</span>
-              </button>
-              <span className="font-pixel text-xs text-slate-400">
-                {selectedIdx !== null ? selectedIdx + 1 : 0} / {photos.length}
-              </span>
-              <button
-                type="button"
-                onClick={goNext}
-                className="rpg-window px-3 py-1.5 text-xs font-pixel flex items-center gap-1 hover:text-rpg-gold"
-              >
-                <span>つぎの写真</span>
-                <ChevronRight className="w-4 h-4" />
-              </button>
+            {/* Compact Story & Prev/Next Row */}
+            <div className="mt-2.5 pt-2.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+              <p className="flex-1 min-w-[200px] line-clamp-2 leading-relaxed">
+                {activePhoto.story}
+              </p>
+              <div className="flex items-center gap-2 shrink-0 font-pixel">
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  className="px-2 py-1 border border-white/50 rounded hover:border-rpg-gold hover:text-rpg-gold flex items-center gap-0.5"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>PREV</span>
+                </button>
+                <span className="text-slate-400">
+                  {selectedIdx !== null ? selectedIdx + 1 : 0}/{photos.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  className="px-2 py-1 border border-white/50 rounded hover:border-rpg-gold hover:text-rpg-gold flex items-center gap-0.5"
+                >
+                  <span>NEXT</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>
